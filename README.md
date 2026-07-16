@@ -1,26 +1,5 @@
-# n8n Automated Deployment
+# Provisioning Cloud conversationnel
 
-This repository contains an automated deployment system for n8n with workflow import capabilities. Deploy n8n on AWS with a single command, including automatic workflow import!
-
-## 🤔 What is n8n?
-
-**n8n** is a workflow automation platform that helps you connect different apps and services together. Think of it like **Zapier** or **Make.com**, but:
-- ✅ **Self-hosted** (you own your data)
-- ✅ **Free** (no monthly subscription fees)
-- ✅ **More powerful** (custom code, complex logic)
-- ✅ **Privacy-focused** (everything runs on your servers)
-
-**Example:** Automatically save Gmail attachments to Google Drive, send Slack notifications when someone fills out a form, or sync data between different databases.
-
-## 🎯 What This Project Does
-
-**This project automatically deploys n8n to the cloud with just one command!**
-
-**Perfect for:**
-- 🏢 **Businesses** wanting to automate workflows
-- 👨‍💻 **Developers** building automation solutions  
-- 🔄 **Teams** migrating from Zapier/Make.com
-- 📊 **Anyone** needing workflow automation with custom hosting
 
 ## 🏗️ Architecture cible : Chatbot → n8n → Agent de Provisioning
 
