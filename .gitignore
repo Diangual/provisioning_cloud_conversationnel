@@ -1,0 +1,137 @@
+# Environment Variables (NEVER commit secrets!)
+.env
+.env.local
+.env.*.local
+*.pem
+*.ppk
+*.key
+
+# Terraform
+*.tfvars
+!*.tfvars.example
+*.tfplan
+**/.terraform/
+**/.terraform.lock.hcl
+**/terraform.tfstate
+**/terraform.tfstate.*
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv
+venv/
+ENV/
+env/
+.venv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+
+# Application Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+docker-compose.override.yml
+docker-compose.local.yml
+
+# AWS Credentials & Secrets
+~/.aws/credentials
+AWS_CREDENTIALS
+aws_credentials.txt
+*.pem
+*.pub
+
+# Terraform State Files (keep in S3 only!)
+**/terraform.tfstate
+**/terraform.tfstate.*
+
+# Build & Test Artifacts
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node.js
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Sensitive Configuration
+# (Keep these LOCAL only, never commit to git)
+outputs.json
+db_password.json
+*.credentials
+*-credentials.json
+
+# IDE configuration (team-specific)
+.editorconfig.local
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# CI/CD
+.github/workflows/secrets.yml
+
+# Project-specific ignores
+.work/
+.local/
+provisioning-agent/.work/
+chatbot/.venv/
+provisioning-agent/.venv/
+
+# Large files
+*.tar.gz
+*.zip
+*.tar.bz2
+
+# Lock files (for reproducibility, but not credentials)
+# Keep these if you want reproducible installs
+# poetry.lock
+# Pipfile.lock

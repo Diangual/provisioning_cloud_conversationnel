@@ -1,0 +1,177 @@
+{
+  "id": "provAgent0001",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "name": "Cloud Provisioning Agent (Webhook -> Agent -> Poll -> Notify)",
+  "tags": [],
+  "nodes": [
+    {
+      "id": "node-webhook",
+      "name": "Webhook /provision",
+      "type": "n8n-nodes-base.webhook",
+      "position": [-620, 0],
+      "webhookId": "prov-agent-webhook-0001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "provision",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "node-validate",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "position": [-400, 0],
+      "parameters": {
+        "jsCode": "// Le corps de la requête arrive sous $json.body (node Webhook).\n// On valide le minimum AVANT d'appeler l'agent (fail-fast).\n// NB: les guardrails complets (regions, nommage, budget) sont appliques\n//     cote agent — ici on ne fait qu'un controle de forme.\nconst body = $json.body ?? $json;\nconst required = ['resource_type', 'user_id'];\nconst missing = required.filter((k) => !body[k]);\nif (missing.length) {\n  throw new Error('Champs requis manquants: ' + missing.join(', '));\n}\n// Defauts surs : dry_run=true tant que non specifie -> human-in-the-loop.\nif (body.dry_run === undefined) body.dry_run = true;\nif (!body.cloud) body.cloud = 'aws';\nreturn [{ json: body }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "node-call-provision",
+      "name": "Call Provision Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [-180, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PROVISIONING_AGENT_URL }}/v1/provision",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "node-wait",
+      "name": "Wait 5s",
+      "type": "n8n-nodes-base.wait",
+      "position": [60, 0],
+      "webhookId": "prov-agent-wait-0001",
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "typeVersion": 1.1
+    },
+    {
+      "id": "node-get-status",
+      "name": "Get Job Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [280, 0],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.PROVISIONING_AGENT_URL }}/v1/jobs/{{ $('Call Provision Agent').item.json.job_id }}",
+        "options": {}
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "node-if-done",
+      "name": "Job Done?",
+      "type": "n8n-nodes-base.if",
+      "position": [520, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "cond-succeeded",
+              "leftValue": "={{ $json.state }}",
+              "rightValue": "succeeded",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "cond-failed",
+              "leftValue": "={{ $json.state }}",
+              "rightValue": "failed",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "cond-timeout",
+              "leftValue": "={{ $runIndex }}",
+              "rightValue": 60,
+              "operator": { "type": "number", "operation": "gte" }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "node-format",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "position": [760, -120],
+      "parameters": {
+        "jsCode": "// Construit un message lisible pour le chatbot a partir de l'etat du job.\nconst job = $json;\nlet message;\nif (job.state === 'succeeded') {\n  const o = job.outputs || {};\n  if (o.applied) {\n    const arn = o.bucket_arn ? ` ARN: ${o.bucket_arn}.` : '';\n    const cost = job.cost_estimate ? ` Cout estime: $${job.cost_estimate.monthly_usd}/mois.` : '';\n    message = `\\u2705 ${job.resource_type} '${job.resource_id}' cree.${arn}${cost}`;\n  } else {\n    message = `\\ud83d\\udccb Dry-run (plan) OK pour ${job.resource_type} '${job.resource_id}'. Aucune ressource creee. Active l'apply pour executer reellement.`;\n  }\n} else if (job.state === 'failed') {\n  message = `\\u274c Echec du provisioning de '${job.resource_id}': ${job.error || 'erreur inconnue'}`;\n} else {\n  message = `\\u23f3 Timeout: le job '${job.resource_id}' est toujours en '${job.state}' apres le delai d'attente.`;\n}\nreturn [{ json: { message, job } }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "node-respond",
+      "name": "Respond to Chatbot",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [980, -120],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": $json.message, \"job\": $json.job } }}",
+        "options": {}
+      },
+      "typeVersion": 1.1
+    },
+    {
+      "id": "node-sticky",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-660, -300],
+      "parameters": {
+        "color": 4,
+        "width": 720,
+        "height": 220,
+        "content": "## Flux Provisioning\n1. **Webhook** recoit la requete du chatbot (JSON: resource_type, user_id, params, dry_run...)\n2. **Validate** : controle de forme (les guardrails complets sont cote agent)\n3. **Call Provision Agent** : POST /v1/provision -> renvoie un job_id (202, async)\n4. **Poll** : Wait 5s -> GET /v1/jobs/{id} -> boucle tant que pending/running\n5. **Garde anti-boucle** : arret apres 60 iterations (~5 min) via $runIndex\n6. **Respond** : message formate renvoye au chatbot\n\n**Pre-requis** : variable d'env `PROVISIONING_AGENT_URL` (ex: http://localhost:8088)\n\n_Checks quotas/IAM/budget a inserer entre Validate et Call si besoin._"
+      },
+      "typeVersion": 1
+    }
+  ],
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Webhook /provision": {
+      "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]]
+    },
+    "Validate Input": {
+      "main": [[{ "node": "Call Provision Agent", "type": "main", "index": 0 }]]
+    },
+    "Call Provision Agent": {
+      "main": [[{ "node": "Wait 5s", "type": "main", "index": 0 }]]
+    },
+    "Wait 5s": {
+      "main": [[{ "node": "Get Job Status", "type": "main", "index": 0 }]]
+    },
+    "Get Job Status": {
+      "main": [[{ "node": "Job Done?", "type": "main", "index": 0 }]]
+    },
+    "Job Done?": {
+      "main": [
+        [{ "node": "Format Response", "type": "main", "index": 0 }],
+        [{ "node": "Wait 5s", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Response": {
+      "main": [[{ "node": "Respond to Chatbot", "type": "main", "index": 0 }]]
+    }
+  }
+}
