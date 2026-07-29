@@ -93,7 +93,7 @@ class ProvisionRequest(BaseModel):
     user_id: str = Field(
         ...,
         description="Identifiant du demandeur (traçabilité, réinjecté dans les tags Terraform)",
-        examples=["touba.cisse@orange-sonatel.com"]
+        examples=["user@domain.com"]
     )
 
     # Sécurité : par défaut on ne fait qu'un `plan` (dry-run). L'`apply` réel
@@ -115,7 +115,7 @@ class ProvisionRequest(BaseModel):
                     "region": "eu-west-1",
                     "versioning": True
                 },
-                "user_id": "touba.cisse@orange-sonatel.com",
+                "user_id": "user@domain.com",
                 "dry_run": True
             }
         }

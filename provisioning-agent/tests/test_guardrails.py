@@ -18,7 +18,7 @@ def _req(resource_type: ResourceType, cloud: Cloud = Cloud.aws, **params) -> Pro
         intent="test_intent",
         cloud=cloud,
         resource_type=resource_type,
-        user_id="touba.cisse@orange-sonatel.com",
+        user_id="user@domain.com",
         params=params,
     )
 

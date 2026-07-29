@@ -51,6 +51,17 @@ class Settings(BaseSettings):
     tf_state_region: str = "us-east-1"
     tf_lock_table: str = "terraform-locks"  # DynamoDB table for state locking
 
+    # --- Vault (HashiCorp) ---
+    # Adresse de l'instance Vault pour récupérer les secrets dynamiques.
+    # Si vide, l'intégration Vault est désactivée.
+    vault_addr: str = ""
+    # Token d'authentification pour Vault.
+    # Pour la production, utiliser des méthodes plus robustes comme AppRole.
+    vault_token: str = ""
+    # Chemin du KV engine v2 pour les credentials AWS.
+    # Ex: "secret/data/aws/creds"
+    vault_aws_creds_path: str = ""
+
     # --- Outillage ---
     tf_binary: str = "terraform"
     modules_dir: Path = COMPONENT_ROOT / "terraform" / "modules"

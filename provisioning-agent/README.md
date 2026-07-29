@@ -78,7 +78,7 @@ POST /v1/provision
   "cloud": "aws",
   "resource_type": "s3_bucket",
   "environment": "dev",
-  "user_id": "touba.cisse@orange-sonatel.com",
+  "user_id": "user@domain.com",
   "dry_run": true,
   "params": { "name": "prod-logs-bucket-2026", "region": "us-east-1", "versioning": true }
 }

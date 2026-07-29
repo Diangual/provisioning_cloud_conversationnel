@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="CHATBOT_", extra="ignore")
 
     # --- Choix du fournisseur de LLM ---
-    # "mistral" (défaut) ou "claude"
+    # "mistral" (défaut) ou "claude" ou Qwen3 pour un LLM local avec Ollama
     model_provider: str = "mistral"
 
     # --- Paramètres communs ---
@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     #   https://n8n.example.com/webhook/provision (production n8n)
     #   http://localhost:5678/webhook/provision (local development)
     # Configure via environment variable: export CHATBOT_DISPATCH_URL="https://n8n.example.com/webhook/provision"
-    dispatch_url: str = ""  # REQUIRED: Set via environment variable for production
+    dispatch_url: str = "http://localhost:5678/webhook/provision"  # REQUIRED: Set via environment variable for production
 
     # Identité par défaut associée aux requêtes (en prod : issue de l'auth utilisateur).
     default_user_id: str = "chatbot@local"

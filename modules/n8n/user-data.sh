@@ -19,7 +19,7 @@ apt-get upgrade -y
 
 # Install required packages
 echo "Installing required packages..."
-apt-get install -y ca-certificates curl gnupg lsb-release
+apt-get install -y ca-certificates curl gnupg lsb-release jq
 
 # Remove incompatible Docker packages
 echo "Removing incompatible Docker packages..."
@@ -79,6 +79,20 @@ tee docker-compose.yml << 'EOF'
 version: '3.8'
 
 services:
+  vault:
+    image: hashicorp/vault:latest
+    restart: unless-stopped
+    environment:
+      VAULT_LOCAL_CONFIG: '{"storage": {"file": {"path": "/vault/file"}}, "listener": {"tcp": {"address": "0.0.0.0:8200", "tls_disable": 1}}, "default_lease_ttl": "168h", "max_lease_ttl": "720h", "ui": true}'
+    volumes:
+      - vault_data:/vault/file
+    ports:
+      - "8200:8200"
+    networks:
+      - n8n_network
+    cap_add:
+      - IPC_LOCK
+
   traefik:
     image: "traefik:latest"
     restart: unless-stopped
@@ -162,6 +176,7 @@ volumes:
   postgres_data:
   n8n_data:
   traefik_data:
+  vault_data:
 
 networks:
   n8n_network:
@@ -182,6 +197,30 @@ echo "Starting n8n services..."
 cd /opt/n8n
 
 # Use full path to docker compose and run as root initially
+# Start vault first
+/usr/bin/docker compose up -d vault
+
+echo "Waiting for Vault to start..."
+sleep 10
+
+echo "Initializing Vault..."
+VAULT_INIT=$(/usr/bin/docker compose exec -T vault vault operator init -key-shares=1 -key-threshold=1 -format=json)
+VAULT_UNSEAL_KEY=$(echo $VAULT_INIT | jq -r '.unseal_keys_b64[0]')
+VAULT_ROOT_TOKEN=$(echo $VAULT_INIT | jq -r '.root_token')
+
+echo "Unsealing Vault..."
+/usr/bin/docker compose exec -T vault vault operator unseal $VAULT_UNSEAL_KEY
+
+echo "Configuring Vault..."
+/usr/bin/docker compose exec -T -e VAULT_TOKEN=$VAULT_ROOT_TOKEN vault vault secrets enable -path=secret kv-v2
+/usr/bin/docker compose exec -T -e VAULT_TOKEN=$VAULT_ROOT_TOKEN vault vault kv put secret/n8n POSTGRES_PASSWORD=${db_password}
+
+# Save Vault keys securely
+echo "VAULT_TOKEN=$VAULT_ROOT_TOKEN" > /opt/n8n/vault-keys.env
+echo "VAULT_UNSEAL_KEY=$VAULT_UNSEAL_KEY" >> /opt/n8n/vault-keys.env
+chmod 600 /opt/n8n/vault-keys.env
+
+# Start remaining services
 /usr/bin/docker compose up -d
 
 # Wait for services to be ready

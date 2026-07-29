@@ -144,12 +144,20 @@ class TerraformRunner:
     # -- interne -----------------------------------------------------------
 
     def _run(self, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
+        from .vault import get_aws_credentials_from_vault
+        import os
+        
+        env = os.environ.copy()
+        vault_creds = get_aws_credentials_from_vault()
+        env.update(vault_creds)
+
         cmd = [settings.tf_binary, *args]
         self.logs.append("$ " + " ".join(cmd))
         try:
             proc = subprocess.run(
                 cmd,
                 cwd=self.dir,
+                env=env,
                 capture_output=True,
                 text=True,
                 timeout=settings.tf_timeout_seconds,
